@@ -48,8 +48,8 @@ pharmacy onboarding and manage medicine records and reports.
 - **Frontend:** React, TypeScript, Vite, React Router, TanStack Query, Tailwind
   CSS, and Axios.
 - **Backend:** Python, Django, Django REST Framework, and SimpleJWT.
-- **Database:** MySQL for normal backend operation. The test settings use an
-  in-memory SQLite database.
+- **Database:** MySQL for local development or PostgreSQL via `DATABASE_URL`
+  for Render. The test settings use an in-memory SQLite database.
 - **External services:** Paystack for subscriptions; Google Maps JavaScript
   and Geocoding APIs for map/address features; SMTP for verification email.
 
@@ -109,7 +109,7 @@ described in [Configuration](#configuration).
 cd .\backend
 py -m venv venv
 .\venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-mysql.txt
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
@@ -128,7 +128,7 @@ If PowerShell prevents virtual environment activation, use the interpreter
 directly instead:
 
 ```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip install -r requirements-mysql.txt
 .\venv\Scripts\python.exe manage.py migrate
 .\venv\Scripts\python.exe manage.py runserver
 ```
@@ -306,37 +306,33 @@ npm run lint
 The frontend and backend are separate applications and both must be deployed
 for the full product to work.
 
-### Example: Railway backend
+### Example: Render backend with Netlify frontend
 
-For a Railway deployment, create a MySQL service and a Django service from the
-GitHub repository. Set the Django service root directory to `/backend`; let
-Railway install `requirements.txt`, and set its start command to:
+For a Render deployment, create a PostgreSQL database and a Django web service
+from the GitHub repository. Keep both services in the same region. Set the web
+service root directory to `backend` and configure:
 
-```sh
-python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
-```
+| Setting | Value |
+| --- | --- |
+| Build command | `pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate` |
+| Start command | `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT` |
 
-Add these variables to the Django service. Replace `MySQL` in the Railway
-references if your database service has a different name:
+Add these environment variables to the web service:
 
 | Variable | Value |
 | --- | --- |
-| `SECRET_KEY` | A newly generated private Django secret. |
+| `DATABASE_URL` | The database's **Internal Database URL** from Render. |
+| `SECRET_KEY` | Generate a new private Django secret; do not reuse the development key. |
 | `DEBUG` | `False` |
-| `ALLOWED_HOSTS` | The Railway backend hostname, without `https://`. |
-| `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
-| `DB_USER` | `${{MySQL.MYSQLUSER}}` |
-| `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
-| `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
-| `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
-| `CORS_ALLOWED_ORIGINS` | Your Netlify site origin, e.g. `https://medverify-app.netlify.app` (no trailing slash). |
+| `ALLOWED_HOSTS` | The Render backend hostname only, without `https://` (for example `medverify-api.onrender.com`). |
+| `CORS_ALLOWED_ORIGINS` | The Netlify production site origin, including `https://` and no trailing slash. |
 
-After Railway generates a public backend domain, set Netlify's
-`VITE_API_URL` to `https://<backend-host>/api/v1`, then trigger a new frontend
-deploy. Do not put database credentials or the Django secret in Netlify.
+After Render deploys, set Netlify's `VITE_API_URL` to
+`https://<backend-host>/api/v1` and redeploy the frontend. Do not put database
+credentials or the Django secret in Netlify.
 
-- Use a production-grade Django application server and a managed or otherwise
-  durable MySQL database. Do not use Django's development server in production.
+- Use a production-grade Django application server and a durable database. Do
+  not use Django's development server in production.
 - Set production environment variables privately: `DEBUG=False`, a unique
   strong `SECRET_KEY`, the backend's `ALLOWED_HOSTS`, database credentials,
   and `CORS_ALLOWED_ORIGINS` containing only the deployed frontend origin.
