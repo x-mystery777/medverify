@@ -306,6 +306,35 @@ npm run lint
 The frontend and backend are separate applications and both must be deployed
 for the full product to work.
 
+### Example: Railway backend
+
+For a Railway deployment, create a MySQL service and a Django service from the
+GitHub repository. Set the Django service root directory to `/backend`; let
+Railway install `requirements.txt`, and set its start command to:
+
+```sh
+python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+Add these variables to the Django service. Replace `MySQL` in the Railway
+references if your database service has a different name:
+
+| Variable | Value |
+| --- | --- |
+| `SECRET_KEY` | A newly generated private Django secret. |
+| `DEBUG` | `False` |
+| `ALLOWED_HOSTS` | The Railway backend hostname, without `https://`. |
+| `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
+| `DB_USER` | `${{MySQL.MYSQLUSER}}` |
+| `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+| `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
+| `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
+| `CORS_ALLOWED_ORIGINS` | Your Netlify site origin, e.g. `https://medverify-app.netlify.app` (no trailing slash). |
+
+After Railway generates a public backend domain, set Netlify's
+`VITE_API_URL` to `https://<backend-host>/api/v1`, then trigger a new frontend
+deploy. Do not put database credentials or the Django secret in Netlify.
+
 - Use a production-grade Django application server and a managed or otherwise
   durable MySQL database. Do not use Django's development server in production.
 - Set production environment variables privately: `DEBUG=False`, a unique
