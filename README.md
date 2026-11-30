@@ -109,7 +109,7 @@ described in [Configuration](#configuration).
 cd .\backend
 py -m venv venv
 .\venv\Scripts\Activate.ps1
-python -m pip install -r requirements-mysql.txt
+python -m pip install -r dev-mysql-dependencies.in
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
@@ -128,7 +128,7 @@ If PowerShell prevents virtual environment activation, use the interpreter
 directly instead:
 
 ```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements-mysql.txt
+.\venv\Scripts\python.exe -m pip install -r dev-mysql-dependencies.in
 .\venv\Scripts\python.exe manage.py migrate
 .\venv\Scripts\python.exe manage.py runserver
 ```
